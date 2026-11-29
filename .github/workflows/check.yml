@@ -1,0 +1,48 @@
+name: check
+
+# Dependency trust, known vulnerabilities, strict types and tests on every push, and daily because
+# advisories are published after a dependency is installed. Runs on the cx server's runner. There is
+# no pull_request trigger: a fork's pull request must never run code on our own runner.
+# The live tests (test/live) need signed-in CLIs, so they run on the operator's machine, not here.
+on:
+  push:
+    branches: [dev, staging, prod]
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: [self-hosted, cipherox-vps]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The runner has no node of its own.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: install exactly what the lockfile says
+        run: npm ci --no-audit --no-fund
+
+      - name: declared packages exist on npm, are not deprecated and are 30+ days old
+        run: node .cli/deps-verify.ts
+
+      - name: known vulnerabilities in package-lock.json (OSV)
+        run: docker run --rm -v "$PWD:/src:ro" ghcr.io/google/osv-scanner:v2.7.0 scan source --lockfile /src/package-lock.json
+
+      - name: strict types
+        run: npm run typecheck
+
+      - name: unit and HTTP tests
+        run: npm test

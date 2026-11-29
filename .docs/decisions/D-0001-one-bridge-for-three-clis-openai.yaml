@@ -1,0 +1,62 @@
+# Decision D-0001: written by `devd decide`, validated on every write.
+id: D-0001
+title: One bridge for three CLIs, OpenAI-compatible, models named provider/model
+status: accepted
+created: '2026-11-30'
+updated: '2026-11-30'
+decided_by: claude
+tags:
+- architecture
+- api
+systems:
+- api
+- providers
+difficulty: medium
+blast_radius: medium
+impact: large
+problem: The bridge drove only Claude Code through its own /v1/complete shape, so apps could not use standard SDKs and could
+  not reach OpenAI or Google models signed in on the same machine.
+options:
+- id: a
+  summary: Keep the Claude-only bridge and its own API
+  pros:
+  - no work
+  - existing callers untouched
+  cons:
+  - one provider only
+  - every caller writes its own client
+- id: b
+  summary: A provider adapter per CLI behind POST /v1/chat/completions and GET /v1/models (OpenAI shape), keeping /v1/complete
+    unchanged; models named the OpenRouter way, provider/model, a bare model going to the default provider
+  pros:
+  - any OpenAI SDK or tool works
+  - one naming scheme for three providers
+  - existing callers keep working
+  cons:
+  - two request shapes to maintain
+  - OpenAI fields a CLI cannot honour must be refused or ignored
+- id: c
+  summary: Translate to each vendor's native API shape (Anthropic Messages, Gemini generateContent)
+  pros:
+  - native SDKs per vendor
+  cons:
+  - three API surfaces
+  - no single client
+chosen: b
+why: The OpenAI Chat Completions shape is what most SDKs and tools speak, and provider/model is already familiar from OpenRouter.
+  Keeping /v1/complete byte-compatible means no caller has to change.
+reversible: true
+caveats:
+- function calling
+- n>1
+- logprobs
+- images and audio are refused with 400
+- sampling knobs (temperature
+- max_tokens
+- '...) are accepted and ignored'
+- non-streamed chat calls hold the status until the answer so callers need a long client timeout
+links:
+  files:
+  - src/requests.ts
+  - src/routing.ts
+  - src/server.ts

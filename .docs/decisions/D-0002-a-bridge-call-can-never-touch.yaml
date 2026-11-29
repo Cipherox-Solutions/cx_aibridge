@@ -1,0 +1,46 @@
+# Decision D-0002: written by `devd decide`, validated on every write.
+id: D-0002
+title: A bridge call can never touch the machine; only the web tools may be enabled
+status: accepted
+created: '2026-11-30'
+updated: '2026-11-30'
+decided_by: claude
+tags:
+- security
+systems:
+- providers
+difficulty: high
+blast_radius: large
+impact: medium
+problem: Codex and Gemini are agents with a shell, file tools and sub-agents. Any caller's prompt could ask them to read or
+  change files on the operator's machine.
+options:
+- id: a
+  summary: Trust each CLI's default approval mode in headless runs
+  pros:
+  - no per-CLI knowledge
+  cons:
+  - defaults allow reads
+  - differ per CLI and change between releases
+- id: b
+  summary: Per CLI, switch every tool off (Claude --tools "", Codex --disable for each tool feature plus a read-only sandbox,
+    Gemini an admin policy denying "*"), run in an empty temp folder with no user config, and prove it with a live canary
+    test after each CLI upgrade; providers whose lockdown is unproven stay off by default
+  pros:
+  - defence in depth
+  - a failing test shows when a CLI upgrade reopens a tool
+  cons:
+  - Codex feature names drift and must be maintained
+  - Gemini is off until tested signed in
+chosen: b
+why: The bridge serves any local caller, so a prompt is untrusted input. The canary test checks behaviour, which a model's
+  own description of its tools cannot.
+reversible: true
+caveats:
+- Codex lockdown is tied to the tested version (0.172.0)
+- Gemini lockdown is unproven until the live test runs with Gemini signed in
+links:
+  files:
+  - src/providers/openai.ts
+  - src/providers/google.ts
+  - test/live/lockdown.test.ts

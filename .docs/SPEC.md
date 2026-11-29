@@ -1,0 +1,39 @@
+# aibridge spec
+
+- **Purpose:** an HTTP API in front of the AI CLIs signed in on one machine; no API keys in apps
+  - For the operator's own development work, never production or other users (README warning)
+- **Providers** (one adapter each, `src/providers/`)
+  - `anthropic`: Claude Code, `claude -p --output-format json`
+  - `openai`: Codex, `codex exec --json`, read-only sandbox
+  - `google`: Gemini CLI, `gemini -p --output-format json`; off by default until its lockdown test passes
+  - Each declares what it supports: structured output, effort
+  - Missing or signed-out CLI: 503, not retryable
+- **Routing**
+  - Model `provider/model` (OpenRouter style); bare model goes to `BRIDGE_DEFAULT_PROVIDER`
+  - `provider/default`: the CLI's own default model
+  - Unknown or disabled provider: 400
+- **Endpoints**
+  - `GET /healthz`: open; providers, their CLI, active and queued calls
+  - `GET /v1/models`: OpenAI list shape
+  - `POST /v1/chat/completions`: OpenAI shape
+    - system and developer messages become the system prompt; text parts only
+    - `response_format.json_schema` gives structured output; `reasoning_effort`; `web_search_options` enables the web
+    - refused (400): function calling, n>1, logprobs, images, audio, `json_object`
+    - ignored: sampling fields (temperature, max_tokens, ...)
+    - non-streamed: real status codes; streamed: SSE, `: ping` every 15 s, one content chunk, `[DONE]`
+  - `POST /v1/complete`: the original shape, unchanged
+    - 200 at once, a space every 15 s, `{ text, structured, ... }` or `{ error, retryable }` in the body
+- **Calls**
+  - Stateless; earlier turns folded into one prompt
+  - Fresh empty temp folder per call; system prompt by file, prompt by stdin
+  - Per-provider queue, `BRIDGE_CONCURRENCY` (default 4)
+  - Timeout `BRIDGE_TIMEOUT_MS` (20 min); caller hang-up kills the CLI
+  - One JSON log line per call: provider, model, project, purpose, ms, cost, length; never prompts or answers
+- **Lockdown** (D-0002)
+  - No tool that touches the machine: no shell, files, MCP, sub-agents, plugins
+  - Web tools only when a call asks
+  - Live canary test proves it per provider (`test/live`)
+- **Auth**
+  - `local-bridge-token` and `BRIDGE_LOCAL_TOKENS`: this machine and private networks only, never via a proxy
+  - `BRIDGE_TOKEN`: from anywhere; required (32+ chars) when `BRIDGE_HOST` is not loopback
+- **Build** (D-0003): TypeScript run by Node 22.18+, no runtime dependencies; CI on the self-hosted runner

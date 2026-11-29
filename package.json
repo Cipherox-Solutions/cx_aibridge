@@ -1,0 +1,21 @@
+{
+  "name": "cx-aibridge",
+  "version": "0.1.0",
+  "description": "An HTTP API, OpenAI-compatible, in front of the Claude Code, Codex and Gemini CLIs signed in on your machine.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "test": "node --test test/*.test.ts",
+    "test:live": "node --test test/live/*.test.ts",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "5.9.3"
+  }
+}

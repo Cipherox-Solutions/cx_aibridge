@@ -1,0 +1,13 @@
+# History: what the operator asked and what was decided. One entry per important message.
+# Written by `devd history add` (appended, validated); read with `devd history list --topic T`.
+- at: 2026-11-30 03:25
+  topic: aibridge
+  asked: Bridge for openai, google and claude, own repo, open source
+  did: 'cx_aibridge: adapters for Claude Code, Codex, Gemini CLI; OpenAI-compatible /v1/chat/completions and /v1/models; /v1/complete
+    kept'
+  decided: provider/model routing; tools that touch the machine always off, proven by a live canary test; google off by default
+    until signed in and tested
+  open: publish repo (public) needs operator OK; devd switch to cx_aibridge; gemini sign-in
+  refs:
+    decisions:
+    - D-0001

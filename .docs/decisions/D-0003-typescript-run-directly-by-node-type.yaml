@@ -1,0 +1,51 @@
+# Decision D-0003: written by `devd decide`, validated on every write.
+id: D-0003
+title: TypeScript run directly by Node (type stripping), no runtime dependencies
+status: accepted
+created: '2026-11-30'
+updated: '2026-11-30'
+decided_by: claude
+tags:
+- dependency
+- tooling
+systems:
+- build
+difficulty: low
+blast_radius: small
+impact: small
+problem: The project rules ask for strict types; the bridge was plain JavaScript with no build step and no dependencies, which
+  kept it easy to run anywhere.
+options:
+- id: a
+  summary: Plain JavaScript
+  pros:
+  - runs on any Node
+  cons:
+  - no static types
+- id: b
+  summary: TypeScript with a build step to dist/
+  pros:
+  - any TS syntax
+  - older Node
+  cons:
+  - a build to run and ship
+- id: c
+  summary: Erasable-syntax TypeScript run by Node 22.18+ type stripping, tsc --strict in CI only, typescript and @types/node
+    as the only (dev) dependencies
+  pros:
+  - strict types
+  - no build
+  - zero runtime dependencies
+  cons:
+  - no enums or parameter properties
+  - needs Node 22.18 or later
+chosen: c
+why: Keeps the run-from-a-clone simplicity and gets strict types; erasableSyntaxOnly in tsconfig stops syntax Node cannot
+  strip.
+reversible: true
+caveats:
+- requires Node 22.18+
+links:
+  files:
+  - tsconfig.json
+  - package.json
