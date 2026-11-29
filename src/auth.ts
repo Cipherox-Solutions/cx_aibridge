@@ -22,9 +22,11 @@ export function isPrivateAddress(ip: string): boolean {
 
 export const isLoopbackHost = (host: string): boolean => host === 'localhost' || host === '::1' || (isIP(host) === 4 && host.startsWith('127.'));
 
-// True when the call came through a tunnel or proxy, or from outside the private network.
+// True when the call came through a tunnel or proxy, from a web page, or from outside the private network.
+// A page that rebinds its domain to 127.0.0.1 has a local address; its Origin header gives it away.
 export function fromOutside(request: IncomingMessage): boolean {
   const headers = request.headers;
+  if (headers.origin !== undefined) return true;
   if (headers['x-forwarded-for'] || headers['x-forwarded-host'] || headers.forwarded) return true;
   return !isPrivateAddress(request.socket.remoteAddress ?? '');
 }

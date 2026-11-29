@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import type { IncomingMessage } from 'node:http';
 import { test } from 'node:test';
-import { authorized, DEFAULT_LOCAL_TOKEN, isLoopbackHost, isPrivateAddress, localTokensFrom } from '../src/auth.ts';
+import { authorized, DEFAULT_LOCAL_TOKEN, fromOutside, isLoopbackHost, isPrivateAddress, localTokensFrom } from '../src/auth.ts';
 
 const local = { token: '', localTokens: localTokensFrom('extra-token') };
 
@@ -28,4 +29,12 @@ test('private and loopback addresses', () => {
   assert.equal(isPrivateAddress('not an ip'), false);
   assert.equal(isLoopbackHost('127.0.0.1'), true);
   assert.equal(isLoopbackHost('0.0.0.0'), false);
+});
+
+// A web page that rebinds its domain to 127.0.0.1 looks local, but a browser sends Origin on every POST.
+test('a call from a web page counts as outside', () => {
+  const request = (headers: Record<string, string>) => ({ headers, socket: { remoteAddress: '127.0.0.1' } }) as unknown as IncomingMessage;
+  assert.equal(fromOutside(request({})), false);
+  assert.equal(fromOutside(request({ origin: 'http://rebound.example:7788' })), true);
+  assert.equal(fromOutside(request({ origin: 'null' })), true);
 });

@@ -133,7 +133,7 @@ The bridge listens on `127.0.0.1` by default. On Docker Desktop that is enough. 
 
 ## Tokens
 
-- `local-bridge-token`, and any token in `BRIDGE_LOCAL_TOKENS`, is accepted only from this machine and private networks. It is never accepted through a proxy or tunnel (any `X-Forwarded-*` or `Forwarded` header). These tokens are public knowledge, not secrets.
+- `local-bridge-token`, and any token in `BRIDGE_LOCAL_TOKENS`, is accepted only from this machine and private networks. It is never accepted through a proxy or tunnel (any `X-Forwarded-*` or `Forwarded` header), or from a web page (any `Origin` header, which stops DNS rebinding). These tokens are public knowledge, not secrets.
 - `BRIDGE_TOKEN` is accepted from anywhere. If `BRIDGE_HOST` is not a loopback address, the bridge refuses to start unless `BRIDGE_TOKEN` is set to a random value of 32 or more characters.
 
 Don't expose the bridge to the internet. Anyone holding the token can spend your subscription.
