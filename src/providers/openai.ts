@@ -35,7 +35,7 @@ const tomlPath = (file: string): string => JSON.stringify(file.replaceAll('\\', 
 export function codexArgs(request: CompletionRequest, dir: string, systemFile: string, schemaFile: string | null): string[] {
   const args = ['exec', '--json', '--ephemeral', '--skip-git-repo-check', '--ignore-user-config', '--ignore-rules', '--color', 'never', '-s', 'read-only', '-C', dir];
   args.push('-c', `model_instructions_file=${tomlPath(systemFile)}`);
-  args.push('-c', `web_search=${request.webTools ? '"live"' : '"disabled"'}`);
+  args.push('-c', 'web_search="disabled"');
   for (const feature of CODEX_DISABLED_FEATURES) args.push('--disable', feature);
   if (request.model) args.push('-m', request.model);
   if (request.effort) args.push('-c', `model_reasoning_effort="${CODEX_EFFORT[request.effort]}"`);
@@ -96,7 +96,8 @@ export function openaiProvider(bin = codexBin()): Provider {
   return {
     id: 'openai',
     bin,
-    supports: { schema: true, effort: true },
+    // Codex runs web search through code mode, which the lockdown keeps off (D-0002).
+    supports: { schema: true, effort: true, webTools: false },
     models: ['default'],
     run: (request: CompletionRequest, options: RunOptions) =>
       withTempDir(async (dir) => {

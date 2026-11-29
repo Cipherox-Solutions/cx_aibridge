@@ -52,6 +52,7 @@ function parseSchema(value: unknown, field: string): JsonSchema | undefined {
 function checkSupported(provider: Provider, request: CompletionRequest): void {
   if (request.schema && !provider.supports.schema) throw new BadRequest(`the ${provider.id} provider does not support structured output`);
   if (request.effort && !provider.supports.effort) throw new BadRequest(`the ${provider.id} provider does not support effort`);
+  if (request.webTools && !provider.supports.webTools) throw new BadRequest(`the ${provider.id} provider does not support web tools`);
 }
 
 const label = (value: unknown, fallback: string, max: number): string => String(value ?? fallback).slice(0, max);

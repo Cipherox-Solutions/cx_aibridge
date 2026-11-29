@@ -4,7 +4,7 @@ import { parseChatBody, parseCompleteBody, toPrompt } from '../src/requests.ts';
 import { BadRequest, Router } from '../src/routing.ts';
 import { fakeProvider } from './fakes.ts';
 
-const router = new Router([fakeProvider('anthropic'), fakeProvider('openai'), fakeProvider('google', undefined, { schema: false, effort: false })], 'anthropic');
+const router = new Router([fakeProvider('anthropic'), fakeProvider('openai'), fakeProvider('google', undefined, { schema: false, effort: false, webTools: false })], 'anthropic');
 const bad = (fn: () => unknown, pattern: RegExp): void => assert.throws(fn, (error: unknown) => error instanceof BadRequest && pattern.test(error.message));
 
 test('routing: provider/model, bare model, default and refusals', () => {
@@ -50,6 +50,7 @@ test('/v1/complete: only the web tools, and only when asked', () => {
 test('a provider that cannot do structured output or effort refuses up front', () => {
   bad(() => parseCompleteBody({ prompt: 'x', model: 'google/default', schema: { type: 'object' } }, router), /google provider does not support structured/);
   bad(() => parseCompleteBody({ prompt: 'x', model: 'google/default', effort: 'low' }, router), /google provider does not support effort/);
+  bad(() => parseCompleteBody({ prompt: 'x', model: 'google/default', tools: ['WebSearch'] }, router), /google provider does not support web tools/);
 });
 
 test('/v1/chat/completions body: system parts, text parts, response_format and effort', () => {

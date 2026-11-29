@@ -45,7 +45,7 @@ export interface Provider {
   bin: string;
   // Model names listed by GET /v1/models; the CLI may accept others.
   models: readonly string[];
-  supports: { schema: boolean; effort: boolean };
+  supports: { schema: boolean; effort: boolean; webTools: boolean };
   run(request: CompletionRequest, options: RunOptions): Promise<CompletionResult>;
 }
 

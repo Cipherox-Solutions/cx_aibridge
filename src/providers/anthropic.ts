@@ -72,7 +72,7 @@ export function anthropicProvider(bin = claudeBin()): Provider {
   return {
     id: 'anthropic',
     bin,
-    supports: { schema: true, effort: true },
+    supports: { schema: true, effort: true, webTools: true },
     models: ['opus', 'sonnet', 'haiku'],
     run: (request: CompletionRequest, options: RunOptions) =>
       // The system prompt goes by file because Windows caps command lines at 32k characters.

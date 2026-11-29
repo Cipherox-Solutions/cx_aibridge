@@ -5,7 +5,7 @@ An HTTP API in front of the AI command-line tools signed in on your machine: **C
 - **One API, three providers.** Pick the model the OpenRouter way: `anthropic/sonnet`, `openai/gpt-5.5`, `google/gemini-2.5-pro`.
 - **OpenAI-compatible.** `POST /v1/chat/completions` and `GET /v1/models` work with the official OpenAI SDKs and the tools built on them. Streaming is supported.
 - **Structured output.** Send a JSON Schema and get parsed JSON back (Claude and Codex).
-- **Locked down.** Every call runs in an empty temporary folder with no session, none of your CLI settings, and no tools that touch the machine: no shell, no file access, no MCP servers, no sub-agents. Web search is the only tool, and only when a call asks for it.
+- **Locked down.** Every call runs in an empty temporary folder with no session, none of your CLI settings, and no tools that touch the machine: no shell, no file access, no MCP servers, no sub-agents. Web search is the only tool, and only when a call asks for it (Claude and Gemini).
 - **No runtime dependencies.** One Node process, about a thousand lines of TypeScript.
 
 > [!WARNING]
@@ -32,7 +32,7 @@ Each request starts one CLI process in a fresh temporary folder. The system prom
 | `openai` | Codex | `npm i -g @openai/codex` | `codex login` (ChatGPT account) |
 | `google` | Gemini CLI | `npm i -g @google/gemini-cli` | run `gemini`, choose *Login with Google* |
 
-Tested with Claude Code 2.1.332, Codex 0.172.0 and Gemini CLI 0.64.0. The Codex lockdown names Codex features to switch off, and those names change between releases. After upgrading a CLI, run the live tests below.
+Tested with Claude Code 2.1.332 and Codex 0.172.0. The Gemini adapter targets Gemini CLI 0.64.0 but has not yet run signed in. The Codex lockdown names Codex features to switch off, and those names change between releases. After upgrading a CLI, run the live tests below.
 
 ## Run
 
@@ -108,8 +108,10 @@ Answer: `{ text, structured, stopReason, provider, model, costUsd, durationMs, u
 |---|---|---|---|
 | Structured output | yes | yes, strict schemas only | no (refused) |
 | Effort | yes | yes (`max` runs as `xhigh`) | no (refused) |
-| Web search | search and fetch | search | search and fetch |
+| Web search | search and fetch | no (refused) | search and fetch, untested |
 | Lockdown proven by the live test | yes | yes | not yet: off by default |
+
+Codex 0.172 runs web search through its code mode, which the lockdown keeps off, so `openai` refuses web tools with `400` rather than answering without them.
 
 Codex structured output follows OpenAI's strict mode: every property must be listed in `required`, and every object needs `"additionalProperties": false`.
 
@@ -117,7 +119,7 @@ The `google` provider is off until you add it to `BRIDGE_PROVIDERS`. Its tool lo
 
 ## From containers
 
-Containers reach the host's bridge through `host.docker.internal`. Requests from private networks (`10/8`, `172.16/12`, `192.168/16`) count as local:
+Containers reach the host's bridge through `host.docker.internal`. On Docker Desktop that name also resolves to an IPv6 address that can time out, so if calls hang, use the IPv4 address it resolves to or run a small proxy on the Docker network. Requests from private networks (`10/8`, `172.16/12`, `192.168/16`) count as local:
 
 ```yaml
 services:
@@ -136,7 +138,7 @@ The bridge listens on `127.0.0.1` by default. On Docker Desktop that is enough. 
 - `local-bridge-token`, and any token in `BRIDGE_LOCAL_TOKENS`, is accepted only from this machine and private networks. It is never accepted through a proxy or tunnel (any `X-Forwarded-*` or `Forwarded` header), or from a web page (any `Origin` header, which stops DNS rebinding). These tokens are public knowledge, not secrets.
 - `BRIDGE_TOKEN` is accepted from anywhere. If `BRIDGE_HOST` is not a loopback address, the bridge refuses to start unless `BRIDGE_TOKEN` is set to a random value of 32 or more characters.
 
-Don't expose the bridge to the internet. Anyone holding the token can spend your subscription.
+Don't expose the bridge to the internet. Anyone holding the token can spend your subscription. Web fetches may be made from this machine, so a remote caller allowed the web tools could reach addresses on your local network.
 
 ## Settings
 

@@ -15,7 +15,7 @@ sequenceDiagram
   participant Queue as Provider queue
   participant CLI as claude / codex / gemini
   App->>Bridge: POST /v1/chat/completions (model "openai/gpt-5.5")
-  Bridge->>Bridge: check token (local tokens only from private networks)
+  Bridge->>Bridge: check token (local tokens only from private networks, never with an Origin header)
   Bridge->>Bridge: parse, route provider/model, refuse what the CLI cannot honour (400)
   Bridge->>Queue: wait for a slot (BRIDGE_CONCURRENCY per provider)
   Queue->>CLI: spawn in an empty temp folder, tools off, system prompt by file, prompt by stdin

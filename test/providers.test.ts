@@ -46,7 +46,6 @@ test('codex: locked down, read-only, no user config; effort, schema and web map 
   assert.ok(args.includes('model_reasoning_effort="xhigh"'));
   assert.equal(valueAfter(args, '--output-schema'), 'C:\\tmp\\x\\schema.json');
   assert.equal(args.at(-1), '-');
-  assert.ok(codexArgs({ ...plain, webTools: true }, '/d', '/d/s.md', null).includes('web_search="live"'));
 });
 
 const codexEvents = (...events: object[]): string => events.map((event) => JSON.stringify(event)).join('\n');

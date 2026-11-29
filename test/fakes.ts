@@ -5,7 +5,7 @@ export interface FakeProvider extends Provider {
   calls: CompletionRequest[];
 }
 
-export function fakeProvider(id: ProviderId, answer: (request: CompletionRequest) => CompletionResult | ProviderError = echo, supports = { schema: true, effort: true }): FakeProvider {
+export function fakeProvider(id: ProviderId, answer: (request: CompletionRequest) => CompletionResult | ProviderError = echo, supports = { schema: true, effort: true, webTools: true }): FakeProvider {
   const calls: CompletionRequest[] = [];
   return {
     id,

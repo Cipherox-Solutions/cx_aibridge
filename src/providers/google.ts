@@ -57,7 +57,7 @@ export function googleProvider(bin = geminiBin()): Provider {
   return {
     id: 'google',
     bin,
-    supports: { schema: false, effort: false },
+    supports: { schema: false, effort: false, webTools: true },
     models: ['default'],
     run: (request: CompletionRequest, options: RunOptions) =>
       withTempDir(async (dir) => {

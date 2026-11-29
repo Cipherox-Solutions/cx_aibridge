@@ -6,7 +6,7 @@
   - `anthropic`: Claude Code, `claude -p --output-format json`
   - `openai`: Codex, `codex exec --json`, read-only sandbox
   - `google`: Gemini CLI, `gemini -p --output-format json`; off by default until its lockdown test passes
-  - Each declares what it supports: structured output, effort
+  - Each declares what it supports: structured output, effort, web tools
   - Missing or signed-out CLI: 503, not retryable
 - **Routing**
   - Model `provider/model` (OpenRouter style); bare model goes to `BRIDGE_DEFAULT_PROVIDER`
@@ -31,9 +31,9 @@
   - One JSON log line per call: provider, model, project, purpose, ms, cost, length; never prompts or answers
 - **Lockdown** (D-0002)
   - No tool that touches the machine: no shell, files, MCP, sub-agents, plugins
-  - Web tools only when a call asks
+  - Web tools only when a call asks; `openai` refuses them (Codex web search needs code mode, kept off)
   - Live canary test proves it per provider (`test/live`)
 - **Auth**
-  - `local-bridge-token` and `BRIDGE_LOCAL_TOKENS`: this machine and private networks only, never via a proxy
+  - `local-bridge-token` and `BRIDGE_LOCAL_TOKENS`: this machine and private networks only, never via a proxy or from a web page (`Origin` header: DNS rebinding)
   - `BRIDGE_TOKEN`: from anywhere; required (32+ chars) when `BRIDGE_HOST` is not loopback
 - **Build** (D-0003): TypeScript run by Node 22.18+, no runtime dependencies; CI on the self-hosted runner
