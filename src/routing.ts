@@ -4,7 +4,8 @@ import { PROVIDER_IDS, type Provider, type ProviderId } from './providers/types.
 
 export class BadRequest extends Error {}
 
-const MODEL_NAME = /^[a-z0-9._:\-[\]]+$/i;
+// Starts with a letter or digit, so a model name can never pass as a CLI flag.
+const MODEL_NAME = /^[a-z0-9][a-z0-9._:\-[\]]*$/i;
 
 const isProviderId = (value: string): value is ProviderId => (PROVIDER_IDS as readonly string[]).includes(value);
 

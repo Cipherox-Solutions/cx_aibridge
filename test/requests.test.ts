@@ -16,6 +16,9 @@ test('routing: provider/model, bare model, default and refusals', () => {
   bad(() => router.route('mistral/large', undefined), /unknown provider "mistral"/);
   bad(() => router.route('openai/gpt', 'google'), /contradicts/);
   bad(() => router.route('bad name;', undefined), /characters/);
+  bad(() => router.route('openai/--dangerously-bypass-approvals-and-sandbox', undefined), /characters/);
+  bad(() => router.route('google/-y', undefined), /characters/);
+  bad(() => router.route('--yolo', undefined), /characters/);
   bad(() => new Router([fakeProvider('anthropic')], 'anthropic').route('openai/x', undefined), /not enabled/);
   assert.throws(() => new Router([fakeProvider('openai')], 'anthropic'), /default provider/);
 });
