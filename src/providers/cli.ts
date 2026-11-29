@@ -1,5 +1,5 @@
 // Runs one CLI call in a fresh, empty temp folder and collects its output.
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
@@ -55,19 +55,39 @@ export async function withTempDir<T>(work: (dir: string) => Promise<T>): Promise
   }
 }
 
+// The npm wrappers (codex.js, gemini.js) start the real CLI as a child process, so a timeout or
+// hang-up ends the whole tree: taskkill /T on Windows, the process group elsewhere.
+export function killTreeCommand(pid: number): { file: string; args: string[] } {
+  return { file: 'taskkill', args: ['/pid', String(pid), '/T', '/F'] };
+}
+
+function killTree(child: ChildProcess): void {
+  if (child.pid === undefined || child.exitCode !== null) return;
+  if (process.platform === 'win32') {
+    const { file, args } = killTreeCommand(child.pid);
+    spawn(file, args, { windowsHide: true, stdio: 'ignore' }).on('error', () => child.kill());
+    return;
+  }
+  try {
+    process.kill(-child.pid, 'SIGTERM');
+  } catch {
+    child.kill();
+  }
+}
+
 export function runCli(call: CliCall): Promise<CliOutput> {
   const { file, args } = commandLine(call.bin, call.args);
   return new Promise((resolve, reject) => {
-    const child = spawn(file, args, { cwd: call.cwd, env: call.env ?? process.env, windowsHide: true });
+    const child = spawn(file, args, { cwd: call.cwd, env: call.env ?? process.env, windowsHide: true, detached: process.platform !== 'win32' });
     let stdout = '';
     let stderr = '';
     const onAbort = (): void => {
-      child.kill();
+      killTree(child);
       reject(new ProviderError('cancelled', false, 499));
     };
     call.signal.addEventListener('abort', onAbort, { once: true });
     const timer = setTimeout(() => {
-      child.kill();
+      killTree(child);
       reject(new ProviderError(`${path.basename(call.bin)} timed out after ${call.timeoutMs}ms`, true, 504));
     }, call.timeoutMs);
     child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString('utf8')));

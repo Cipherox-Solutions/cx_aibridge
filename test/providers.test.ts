@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { claudeArgs, claudeBin, parseClaudeOutput } from '../src/providers/anthropic.ts';
-import { commandLine, looksSignedOut, npmGlobalBin } from '../src/providers/cli.ts';
+import { commandLine, killTreeCommand, looksSignedOut, npmGlobalBin, runCli } from '../src/providers/cli.ts';
 import { geminiArgs, geminiPolicy, parseGeminiOutput } from '../src/providers/google.ts';
 import { CODEX_DISABLED_FEATURES, codexArgs, parseCodexOutput } from '../src/providers/openai.ts';
 import { ProviderError, type CompletionRequest } from '../src/providers/types.ts';
@@ -99,4 +99,16 @@ test('cli helpers: npm scripts run through node, never a shell', () => {
   assert.equal(npmGlobalBin('@nobody/nothing', 'x', { APPDATA: 'Z:\\nowhere' }, 'win32'), null);
   assert.equal(looksSignedOut('Not logged in · Please run /login'), true);
   assert.equal(looksSignedOut('rate limited'), false);
+});
+
+test('cli helpers: a timeout ends the whole process tree', async () => {
+  assert.deepEqual(killTreeCommand(42), { file: 'taskkill', args: ['/pid', '42', '/T', '/F'] });
+  // A node parent whose child would outlive it: the timeout must still end the call promptly.
+  const script = "require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'inherit' }); setTimeout(() => {}, 60000);";
+  const started = Date.now();
+  await assert.rejects(
+    runCli({ bin: process.execPath, args: ['-e', script], stdin: '', cwd: process.cwd(), timeoutMs: 500, signal: new AbortController().signal }),
+    isProviderError(true, 504),
+  );
+  assert.ok(Date.now() - started < 5_000);
 });
