@@ -170,3 +170,7 @@ The live tests use the real CLIs and your subscription. For each provider, they 
 ## License
 
 Apache-2.0
+
+---
+
+[Guide and overview](https://cipherox.com/open-source/aibridge/) · [Support our open-source work](https://cipherox.com/support/) · Made by [Cipherox](https://cipherox.com/)
